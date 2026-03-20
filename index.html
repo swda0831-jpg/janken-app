@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>じゃんけんゲーム</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #4a3f8f;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #888;
+      margin-bottom: 30px;
+      font-size: 0.95rem;
+    }
+
+    .score-board {
+      display: flex;
+      justify-content: space-around;
+      background: #f4f0ff;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 30px;
+    }
+
+    .score-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .score-label {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 4px;
+    }
+
+    .score-value {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #4a3f8f;
+    }
+
+    .score-item.win .score-value { color: #2ecc71; }
+    .score-item.lose .score-value { color: #e74c3c; }
+    .score-item.draw .score-value { color: #f39c12; }
+
+    .battle-area {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin-bottom: 30px;
+      min-height: 120px;
+    }
+
+    .player-side, .cpu-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .player-label {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #666;
+    }
+
+    .hand-display {
+      font-size: 4rem;
+      line-height: 1;
+      transition: transform 0.3s ease;
+    }
+
+    .hand-display.shake {
+      animation: shake 0.5s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateY(0); }
+      25% { transform: translateY(-10px); }
+      75% { transform: translateY(10px); }
+    }
+
+    .vs-badge {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #ccc;
+    }
+
+    .result-display {
+      font-size: 1.5rem;
+      font-weight: bold;
+      min-height: 40px;
+      margin-bottom: 20px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .result-display.win {
+      background: #d5f5e3;
+      color: #27ae60;
+    }
+
+    .result-display.lose {
+      background: #fadbd8;
+      color: #c0392b;
+    }
+
+    .result-display.draw {
+      background: #fef9e7;
+      color: #d35400;
+    }
+
+    .choices {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .choice-btn {
+      background: white;
+      border: 3px solid #e0d9ff;
+      border-radius: 16px;
+      padding: 16px 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: #555;
+      font-weight: bold;
+    }
+
+    .choice-btn:hover {
+      border-color: #764ba2;
+      background: #f4f0ff;
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(118, 75, 162, 0.2);
+    }
+
+    .choice-btn:active {
+      transform: translateY(0);
+    }
+
+    .choice-btn .emoji {
+      font-size: 2.5rem;
+    }
+
+    .choice-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .reset-btn {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .reset-btn:hover {
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>✊ じゃんけん ✊</h1>
+    <p class="subtitle">手を選んでじゃんけんしよう！</p>
+
+    <div class="score-board">
+      <div class="score-item win">
+        <span class="score-label">勝ち</span>
+        <span class="score-value" id="win-count">0</span>
+      </div>
+      <div class="score-item draw">
+        <span class="score-label">引き分け</span>
+        <span class="score-value" id="draw-count">0</span>
+      </div>
+      <div class="score-item lose">
+        <span class="score-label">負け</span>
+        <span class="score-value" id="lose-count">0</span>
+      </div>
+    </div>
+
+    <div class="battle-area">
+      <div class="player-side">
+        <span class="player-label">あなた</span>
+        <div class="hand-display" id="player-hand">🤜</div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="cpu-side">
+        <span class="player-label">CPU</span>
+        <div class="hand-display" id="cpu-hand">🤛</div>
+      </div>
+    </div>
+
+    <div class="result-display" id="result">手を選んでください！</div>
+
+    <div class="choices">
+      <button class="choice-btn" onclick="play('rock')">
+        <span class="emoji">✊</span>グー
+      </button>
+      <button class="choice-btn" onclick="play('scissors')">
+        <span class="emoji">✌️</span>チョキ
+      </button>
+      <button class="choice-btn" onclick="play('paper')">
+        <span class="emoji">🖐️</span>パー
+      </button>
+    </div>
+
+    <button class="reset-btn" onclick="resetScore()">スコアをリセット</button>
+  </div>
+
+  <script>
+    const hands = {
+      rock:     { emoji: '✊', label: 'グー' },
+      scissors: { emoji: '✌️', label: 'チョキ' },
+      paper:    { emoji: '🖐️', label: 'パー' },
+    };
+
+    const wins = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+
+    const score = { win: 0, draw: 0, lose: 0 };
+
+    function getRandomHand() {
+      const keys = Object.keys(hands);
+      return keys[Math.floor(Math.random() * keys.length)];
+    }
+
+    function play(playerChoice) {
+      const cpuChoice = getRandomHand();
+      const playerHand = document.getElementById('player-hand');
+      const cpuHand = document.getElementById('cpu-hand');
+      const result = document.getElementById('result');
+
+      // Shake animation
+      playerHand.classList.remove('shake');
+      cpuHand.classList.remove('shake');
+      void playerHand.offsetWidth; // reflow
+      playerHand.classList.add('shake');
+      cpuHand.classList.add('shake');
+
+      setTimeout(() => {
+        playerHand.textContent = hands[playerChoice].emoji;
+        cpuHand.textContent = hands[cpuChoice].emoji;
+
+        let outcome, message;
+        if (playerChoice === cpuChoice) {
+          outcome = 'draw';
+          message = '引き分け！🤝';
+        } else if (wins[playerChoice] === cpuChoice) {
+          outcome = 'win';
+          message = `あなたの勝ち！🎉 ${hands[playerChoice].label} で ${hands[cpuChoice].label} に勝った！`;
+        } else {
+          outcome = 'lose';
+          message = `CPUの勝ち...😢 ${hands[cpuChoice].label} に ${hands[playerChoice].label} が負けた`;
+        }
+
+        score[outcome]++;
+        document.getElementById('win-count').textContent = score.win;
+        document.getElementById('draw-count').textContent = score.draw;
+        document.getElementById('lose-count').textContent = score.lose;
+
+        result.textContent = message;
+        result.className = 'result-display ' + outcome;
+      }, 500);
+    }
+
+    function resetScore() {
+      score.win = 0;
+      score.draw = 0;
+      score.lose = 0;
+      document.getElementById('win-count').textContent = 0;
+      document.getElementById('draw-count').textContent = 0;
+      document.getElementById('lose-count').textContent = 0;
+      document.getElementById('player-hand').textContent = '🤜';
+      document.getElementById('cpu-hand').textContent = '🤛';
+      const result = document.getElementById('result');
+      result.textContent = '手を選んでください！';
+      result.className = 'result-display';
+    }
+  </script>
+</body>
+</html>
