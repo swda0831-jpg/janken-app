@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>じゃんけん</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: white;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .score-board {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 24px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 12px 28px;
+      backdrop-filter: blur(10px);
+    }
+
+    .score-item {
+      text-align: center;
+    }
+
+    .score-item .label {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      margin-bottom: 2px;
+    }
+
+    .score-item .value {
+      font-size: 1.6rem;
+      font-weight: bold;
+    }
+
+    .battle-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      min-height: 140px;
+    }
+
+    .hand-display {
+      text-align: center;
+      width: 110px;
+    }
+
+    .hand-display .hand-label {
+      font-size: 0.75rem;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+
+    .hand-emoji {
+      font-size: 4rem;
+      line-height: 1;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .hand-emoji.shake {
+      animation: shake 0.6s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      20% { transform: translateY(-12px) rotate(-10deg); }
+      40% { transform: translateY(0) rotate(10deg); }
+      60% { transform: translateY(-8px) rotate(-5deg); }
+      80% { transform: translateY(0) rotate(5deg); }
+    }
+
+    .vs-text {
+      font-size: 1.2rem;
+      font-weight: bold;
+      opacity: 0.7;
+    }
+
+    .result-banner {
+      font-size: 1.8rem;
+      font-weight: bold;
+      min-height: 2.4rem;
+      text-align: center;
+      margin-bottom: 24px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      transition: opacity 0.3s ease;
+    }
+
+    .result-banner.win { color: #FFD700; }
+    .result-banner.lose { color: #ff8a8a; }
+    .result-banner.draw { color: #ccc; }
+
+    .choices {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .choice-btn {
+      background: rgba(255,255,255,0.2);
+      border: 2px solid rgba(255,255,255,0.4);
+      border-radius: 20px;
+      padding: 14px 20px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.15s ease, background 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .choice-btn:active {
+      transform: scale(0.92);
+      background: rgba(255,255,255,0.35);
+    }
+
+    .choice-btn .emoji {
+      font-size: 2.6rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .choice-btn .name {
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+
+    .reset-btn {
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,255,255,0.4);
+      border-radius: 12px;
+      color: white;
+      padding: 10px 28px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reset-btn:active {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .history {
+      margin-top: 20px;
+      width: 100%;
+      max-width: 320px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .history-title {
+      font-size: 0.75rem;
+      opacity: 0.75;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .history-item {
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 4px;
+      opacity: 0.85;
+    }
+
+    .history-item .h-result {
+      font-weight: bold;
+      width: 36px;
+    }
+
+    .history-item .h-result.win { color: #FFD700; }
+    .history-item .h-result.lose { color: #ff8a8a; }
+    .history-item .h-result.draw { color: #ccc; }
+  </style>
+</head>
+<body>
+  <h1>✊ じゃんけん</h1>
+
+  <div class="score-board">
+    <div class="score-item">
+      <div class="label">勝ち</div>
+      <div class="value" id="wins">0</div>
+    </div>
+    <div class="score-item">
+      <div class="label">負け</div>
+      <div class="value" id="losses">0</div>
+    </div>
+    <div class="score-item">
+      <div class="label">あいこ</div>
+      <div class="value" id="draws">0</div>
+    </div>
+  </div>
+
+  <div class="battle-area">
+    <div class="hand-display">
+      <div class="hand-label">あなた</div>
+      <span class="hand-emoji" id="playerHand">✊</span>
+    </div>
+    <div class="vs-text">VS</div>
+    <div class="hand-display">
+      <div class="hand-label">CPU</div>
+      <span class="hand-emoji" id="cpuHand">✊</span>
+    </div>
+  </div>
+
+  <div class="result-banner" id="resultBanner">手を選んでね！</div>
+
+  <div class="choices">
+    <button class="choice-btn" onclick="play('rock')">
+      <span class="emoji">✊</span>
+      <span class="name">グー</span>
+    </button>
+    <button class="choice-btn" onclick="play('scissors')">
+      <span class="emoji">✌️</span>
+      <span class="name">チョキ</span>
+    </button>
+    <button class="choice-btn" onclick="play('paper')">
+      <span class="emoji">🖐️</span>
+      <span class="name">パー</span>
+    </button>
+  </div>
+
+  <button class="reset-btn" onclick="resetScore()">リセット</button>
+
+  <div class="history" id="historyBox" style="display:none">
+    <div class="history-title">履歴</div>
+    <ul class="history-list" id="historyList"></ul>
+  </div>
+
+  <script>
+    const HANDS = {
+      rock:     { emoji: '✊', name: 'グー' },
+      scissors: { emoji: '✌️', name: 'チョキ' },
+      paper:    { emoji: '🖐️', name: 'パー' },
+    };
+
+    const BEATS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+
+    let wins = 0, losses = 0, draws = 0;
+    const history = [];
+
+    function cpuChoice() {
+      const keys = Object.keys(HANDS);
+      return keys[Math.floor(Math.random() * keys.length)];
+    }
+
+    function judge(player, cpu) {
+      if (player === cpu) return 'draw';
+      return BEATS[player] === cpu ? 'win' : 'lose';
+    }
+
+    function animateHand(el) {
+      el.classList.remove('shake');
+      void el.offsetWidth;
+      el.classList.add('shake');
+    }
+
+    function play(player) {
+      const cpu = cpuChoice();
+      const result = judge(player, cpu);
+
+      const playerEl = document.getElementById('playerHand');
+      const cpuEl = document.getElementById('cpuHand');
+      animateHand(playerEl);
+      animateHand(cpuEl);
+
+      playerEl.textContent = HANDS[player].emoji;
+      cpuEl.textContent = HANDS[cpu].emoji;
+
+      const banner = document.getElementById('resultBanner');
+      banner.className = 'result-banner ' + result;
+
+      if (result === 'win') {
+        wins++;
+        banner.textContent = '🎉 あなたの勝ち！';
+      } else if (result === 'lose') {
+        losses++;
+        banner.textContent = '😢 負けた…';
+      } else {
+        draws++;
+        banner.textContent = '🤝 あいこ！';
+      }
+
+      document.getElementById('wins').textContent = wins;
+      document.getElementById('losses').textContent = losses;
+      document.getElementById('draws').textContent = draws;
+
+      addHistory(player, cpu, result);
+    }
+
+    function addHistory(player, cpu, result) {
+      history.unshift({ player, cpu, result });
+      if (history.length > 10) history.pop();
+
+      const box = document.getElementById('historyBox');
+      const list = document.getElementById('historyList');
+      box.style.display = 'block';
+      list.innerHTML = history.map(h => `
+        <li class="history-item">
+          <span class="h-result ${h.result}">${h.result === 'win' ? '勝' : h.result === 'lose' ? '負' : 'あ'}</span>
+          <span>${HANDS[h.player].emoji}${HANDS[h.player].name}</span>
+          <span>vs</span>
+          <span>${HANDS[h.cpu].emoji}${HANDS[h.cpu].name}</span>
+        </li>
+      `).join('');
+    }
+
+    function resetScore() {
+      wins = losses = draws = 0;
+      history.length = 0;
+      document.getElementById('wins').textContent = '0';
+      document.getElementById('losses').textContent = '0';
+      document.getElementById('draws').textContent = '0';
+      document.getElementById('playerHand').textContent = '✊';
+      document.getElementById('cpuHand').textContent = '✊';
+      document.getElementById('resultBanner').className = 'result-banner';
+      document.getElementById('resultBanner').textContent = '手を選んでね！';
+      document.getElementById('historyBox').style.display = 'none';
+      document.getElementById('historyList').innerHTML = '';
+    }
+  </script>
+</body>
+</html>
